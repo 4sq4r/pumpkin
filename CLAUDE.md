@@ -6,6 +6,10 @@ Rules for AI assistants working in this project.
 
 1. **Never commit or push anything.** Do not run `git commit`, `git push` or any other command that creates commits or changes a remote repository. The product owner, a human, does all commits and pushes. Your job is only to carry out the tasks you are given.
 2. **Always follow DRY, KISS, SOLID and onion architecture.** See the section below.
+3. **Every backend endpoint is covered by unit tests and integration tests.** An endpoint is not done until both exist and pass:
+   - **Unit tests** check the controller and the use cases it calls in isolation, with dependencies mocked.
+   - **Integration tests** call the endpoint over HTTP against the running application and a real PostgreSQL database started with **Testcontainers** (see `TestcontainersConfiguration`). They never use the local dev database.
+4. **Data access on the backend uses JPA (Spring Data JPA).** Entities and repositories live in the infrastructure layer. The schema is changed only through Flyway migrations.
 
 ## Architecture principles
 

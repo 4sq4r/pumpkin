@@ -4,4 +4,10 @@ import { defineConfig } from 'vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  server: {
+    // In development, /api requests go to the Spring Boot backend.
+    proxy: {
+      '/api': 'http://localhost:8080',
+    },
+  },
 })
