@@ -28,6 +28,42 @@ The initial focus is on **private service providers**: individual entrepreneurs 
 | Backend | Java, Spring Boot |
 | Database | PostgreSQL |
 
+## Project structure
+
+```
+pumpkin/
+├── frontend/              # React web application (Vite)
+├── backend/
+│   └── core-service/      # Spring Boot service (Gradle, Java 25)
+└── docker-compose.yml     # Local infrastructure (PostgreSQL)
+```
+
+When the backend is split into microservices, each service lives in its own folder under `backend/` (for example `backend/<service-name>/`) and is a separate Spring Boot project.
+
+## Running locally
+
+Requirements: Node.js 24+, JDK 25, Docker.
+
+```bash
+# 1. Database
+docker compose up -d
+
+# 2. Backend (http://localhost:8080)
+cd backend/core-service
+./gradlew bootRun
+
+# 3. Frontend (http://localhost:5173)
+cd frontend
+npm install
+npm run dev
+```
+
+Backend settings can be overridden with environment variables: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `SERVER_PORT`.
+
+## Architecture
+
+The project follows DRY, KISS, SOLID and onion architecture. See [CLAUDE.md](CLAUDE.md#architecture-principles) for details.
+
 ## Scope notes
 
 - Individual providers only. Salons are not supported yet.

@@ -1,0 +1,16 @@
+# Local development infrastructure.
+# Start: docker compose up -d
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: pumpkin
+      POSTGRES_USER: pumpkin
+      POSTGRES_PASSWORD: pumpkin
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+
+volumes:
+  postgres-data:
