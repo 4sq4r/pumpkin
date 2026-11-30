@@ -6,9 +6,9 @@ import { FormField } from '../common/FormField'
 
 const EMPTY_USER = { name: '', email: '', phone: '', password: '' }
 
-export function RegistrationForm({ role, onRegistered }) {
+export function RegistrationForm({ role, onAuthenticated }) {
   const [user, setUser] = useState(EMPTY_USER)
-  const { execute, error, pending } = useAction(async (request) => onRegistered(await registerUser(request)))
+  const { execute, error, pending } = useAction(async (request) => onAuthenticated(await registerUser(request)))
 
   const change = (field) => (event) => setUser({ ...user, [field]: event.target.value })
 

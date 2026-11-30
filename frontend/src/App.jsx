@@ -1,4 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { AuthProvider } from './components/auth/AuthProvider'
+import { RequireAuth } from './components/auth/RequireAuth'
 import { AppLayout } from './components/layout/AppLayout'
 import { PublicLayout } from './components/layout/PublicLayout'
 import { CategoriesPage } from './pages/CategoriesPage'
@@ -8,19 +10,28 @@ import './styles/app.css'
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<PublicLayout />}>
-          <Route index element={<HomePage />} />
-        </Route>
-        <Route path="management" element={<AppLayout />}>
-          <Route index element={<Navigate to="offerings" replace />} />
-          <Route path="offerings" element={<OfferingsPage />} />
-          <Route path="categories" element={<CategoriesPage />} />
-        </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<PublicLayout />}>
+            <Route index element={<HomePage />} />
+          </Route>
+          <Route
+            path="management"
+            element={
+              <RequireAuth>
+                <AppLayout />
+              </RequireAuth>
+            }
+          >
+            <Route index element={<Navigate to="offerings" replace />} />
+            <Route path="offerings" element={<OfferingsPage />} />
+            <Route path="categories" element={<CategoriesPage />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   )
 }
 

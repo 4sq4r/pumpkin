@@ -60,6 +60,15 @@ npm run dev
 
 Backend settings can be overridden with environment variables: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `SERVER_PORT`.
 
+### Authentication
+
+Login and registration return a signed JWT. The frontend sends it as `Authorization: Bearer <token>`. Anyone can read the catalog (`GET /api/categories`, `GET /api/offerings`). Changing it and opening the management panel require a logged-in user.
+
+| Variable | Default | Meaning |
+|----------|---------|---------|
+| `JWT_SECRET` | development key | HMAC key for signing tokens, at least 32 bytes. Always set your own outside local development. |
+| `JWT_TTL` | `7d` | How long a token stays valid. |
+
 ### Media storage (S3)
 
 Photos of categories and services are stored in any S3-compatible storage through the AWS SDK. Locally that is MinIO from `docker-compose.yml`; in other environments it can be AWS S3 or another S3-compatible service.

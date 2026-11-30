@@ -1,5 +1,6 @@
 package com.pumpkin.core;
 
+import com.pumpkin.core.model.dto.AuthenticationDTO;
 import com.pumpkin.core.model.dto.CategoryDTO;
 import com.pumpkin.core.model.dto.OfferingDTO;
 import java.io.IOException;
@@ -18,6 +19,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.MultipartBodyBuilder;
@@ -32,15 +34,38 @@ public abstract class AbstractIntegrationTest {
 
 	private static final HttpClient HTTP = HttpClient.newHttpClient();
 
+	private static final String MANAGER_EMAIL = "manager@pumpkin.test";
+
 	@Autowired
+	protected RestTestClient anonymousClient;
+
 	protected RestTestClient client;
 
 	@Autowired
 	private JdbcTemplate jdbcTemplate;
 
 	@BeforeEach
-	void cleanDatabase() {
+	void prepareAuthenticatedClient() {
 		jdbcTemplate.execute("TRUNCATE offering_photos, offerings, categories, users");
+		String token = registerUser(MANAGER_EMAIL, "PROVIDER").getToken();
+		client = anonymousClient.mutate().defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + token).build();
+	}
+
+	protected AuthenticationDTO registerUser(String email, String role) {
+		return registration(email, role).expectStatus()
+			.isCreated()
+			.expectBody(AuthenticationDTO.class)
+			.returnResult()
+			.getResponseBody();
+	}
+
+	protected RestTestClient.ResponseSpec registration(String email, String role) {
+		return anonymousClient.post()
+			.uri("/api/users/registration")
+			.contentType(MediaType.APPLICATION_JSON)
+			.body(Map.of("name", "Anna", "email", email, "phone", "+7 700 000 00 00", "password", "secret-password",
+					"role", role))
+			.exchange();
 	}
 
 	protected CategoryDTO createCategory(String name) {

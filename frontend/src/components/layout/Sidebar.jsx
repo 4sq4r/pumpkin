@@ -1,4 +1,5 @@
 import { Link, NavLink } from 'react-router'
+import { useAuth } from '../../hooks/useAuth'
 
 const NAVIGATION = [
   {
@@ -13,6 +14,8 @@ const NAVIGATION = [
 const linkClassName = ({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`
 
 export function Sidebar() {
+  const { user, logout } = useAuth()
+
   return (
     <aside className="sidebar">
       <Link to="/" className="sidebar-brand">
@@ -30,6 +33,12 @@ export function Sidebar() {
           </section>
         ))}
       </nav>
+      <section className="sidebar-user">
+        <span>{user.name}</span>
+        <button type="button" onClick={logout}>
+          Выйти
+        </button>
+      </section>
     </aside>
   )
 }

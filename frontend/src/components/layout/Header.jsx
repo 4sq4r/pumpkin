@@ -1,9 +1,39 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { RegistrationDialog } from '../auth/RegistrationDialog'
+import { useAuth } from '../../hooks/useAuth'
+import { AUTH_MODES } from '../../utils/authModes'
+import { AuthDialog } from '../auth/AuthDialog'
+
+function GuestMenu({ onOpen }) {
+  return (
+    <>
+      <button type="button" onClick={() => onOpen(AUTH_MODES.LOGIN)}>
+        Войти
+      </button>
+      <button type="button" onClick={() => onOpen(AUTH_MODES.REGISTRATION)}>
+        Регистрация
+      </button>
+    </>
+  )
+}
+
+function UserMenu({ user, onLogout }) {
+  return (
+    <>
+      <Link to="/management/offerings" className="header-link">
+        Управление
+      </Link>
+      <span className="header-user">{user.name}</span>
+      <button type="button" onClick={onLogout}>
+        Выйти
+      </button>
+    </>
+  )
+}
 
 export function Header() {
-  const [registrationOpen, setRegistrationOpen] = useState(false)
+  const { user, ready, logout } = useAuth()
+  const [authMode, setAuthMode] = useState(null)
 
   return (
     <header className="header">
@@ -11,14 +41,9 @@ export function Header() {
         Pumpkin
       </Link>
       <nav className="header-menu">
-        <Link to="/management/offerings" className="header-link">
-          Управление
-        </Link>
-        <button type="button" onClick={() => setRegistrationOpen(true)}>
-          Регистрация
-        </button>
+        {ready && (user ? <UserMenu user={user} onLogout={logout} /> : <GuestMenu onOpen={setAuthMode} />)}
       </nav>
-      <RegistrationDialog open={registrationOpen} onClose={() => setRegistrationOpen(false)} />
+      <AuthDialog mode={authMode} onModeChange={setAuthMode} onClose={() => setAuthMode(null)} />
     </header>
   )
 }

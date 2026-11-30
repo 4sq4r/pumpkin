@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.pumpkin.core.TestPhotos;
+import com.pumpkin.core.WebSecurityTestConfiguration;
 import com.pumpkin.core.exception.CustomException;
 import com.pumpkin.core.facade.CategoryFacade;
 import com.pumpkin.core.model.dto.CategoryDTO;
@@ -17,14 +18,19 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.test.context.support.WithAnonymousUser;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.web.multipart.MultipartFile;
 
 @WebMvcTest(CategoryController.class)
+@Import(WebSecurityTestConfiguration.class)
+@WithMockUser
 class CategoryControllerTest {
 
 	private static final UUID ID = UUID.randomUUID();
@@ -155,6 +161,25 @@ class CategoryControllerTest {
 		assertThat(mvc.delete().uri("/api/categories/{id}/photo", ID)).hasStatus(HttpStatus.NO_CONTENT);
 
 		verify(facade).deletePhoto(ID);
+	}
+
+	@Test
+	@WithAnonymousUser
+	void letsAnonymousUserReadCategories() {
+		when(facade.findAll()).thenReturn(List.of(category()));
+
+		assertThat(mvc.get().uri("/api/categories")).hasStatus(HttpStatus.OK);
+	}
+
+	@Test
+	@WithAnonymousUser
+	void rejectsAnonymousChanges() {
+		assertThat(mvc.post().uri("/api/categories").contentType(MediaType.APPLICATION_JSON).content(CATEGORY_JSON))
+			.hasStatus(HttpStatus.UNAUTHORIZED);
+		assertThat(mvc.put().uri("/api/categories/{id}", ID).contentType(MediaType.APPLICATION_JSON).content(CATEGORY_JSON))
+			.hasStatus(HttpStatus.UNAUTHORIZED);
+		assertThat(mvc.delete().uri("/api/categories/{id}", ID)).hasStatus(HttpStatus.UNAUTHORIZED);
+		verifyNoInteractions(facade);
 	}
 
 	private static CategoryDTO category() {

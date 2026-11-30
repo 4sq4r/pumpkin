@@ -132,6 +132,27 @@ class OfferingControllerIT extends AbstractIntegrationTest {
 	}
 
 	@Test
+	void letsAnonymousUserReadButNotChangeOfferings() {
+		OfferingDTO offering = createOffering(category.getId(), "Gel manicure", "1500");
+
+		anonymousClient.get().uri("/api/offerings").exchange().expectStatus().isOk();
+		anonymousClient.post()
+			.uri("/api/offerings")
+			.contentType(MediaType.APPLICATION_JSON)
+			.body(offeringRequest(category.getId(), "Pedicure", "2000"))
+			.exchange()
+			.expectStatus()
+			.isUnauthorized();
+		anonymousClient.delete()
+			.uri("/api/offerings/{id}", offering.getId())
+			.exchange()
+			.expectStatus()
+			.isUnauthorized();
+
+		client.get().uri("/api/offerings/{id}", offering.getId()).exchange().expectStatus().isOk();
+	}
+
+	@Test
 	void returnsNotFoundForUnknownOffering() {
 		client.get().uri("/api/offerings/{id}", UUID.randomUUID()).exchange().expectStatus().isNotFound();
 	}

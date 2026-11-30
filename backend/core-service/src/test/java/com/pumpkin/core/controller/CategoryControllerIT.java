@@ -71,6 +71,23 @@ class CategoryControllerIT extends AbstractIntegrationTest {
 	}
 
 	@Test
+	void letsAnonymousUserReadButNotChangeCategories() {
+		CategoryDTO hair = createCategory("Hair");
+
+		anonymousClient.get().uri("/api/categories/{id}", hair.getId()).exchange().expectStatus().isOk();
+		anonymousClient.post()
+			.uri("/api/categories")
+			.contentType(MediaType.APPLICATION_JSON)
+			.body(Map.of("name", "Spa"))
+			.exchange()
+			.expectStatus()
+			.isUnauthorized();
+		anonymousClient.delete().uri("/api/categories/{id}", hair.getId()).exchange().expectStatus().isUnauthorized();
+
+		assertThat(listCategories()).extracting(CategoryDTO::getName).containsExactly("Hair");
+	}
+
+	@Test
 	void listsCategoriesSortedByName() {
 		createCategory("Pedicure");
 		createCategory("Hair");

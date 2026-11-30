@@ -9,6 +9,8 @@ public enum ErrorMessageSource {
 	OFFERINGS_NOT_FOUND("Services not found: %s"),
 	PHOTO_NOT_FOUND("Photo not found: %s"),
 	USER_ALREADY_EXISTS("User with email already exists: %s"),
+	USER_NOT_FOUND("User not found: %s"),
+	INVALID_CREDENTIALS("Invalid email or password"),
 	PHOTO_LIMIT_REACHED("A service can have at most %s photos"),
 	PHOTO_IS_EMPTY("Photo must not be empty"),
 	PHOTO_IS_TOO_LARGE("Photo must be at most %s MB"),

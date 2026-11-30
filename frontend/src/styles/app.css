@@ -359,10 +359,35 @@ button.link {
   box-shadow: var(--shadow);
 }
 
-.registration-success {
+.header-user {
+  color: var(--text-h);
+}
+
+.sidebar-user {
+  margin-top: auto;
   display: flex;
   flex-direction: column;
+  gap: 8px;
+  color: var(--text-h);
+}
+
+.auth-gate {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: 24px;
+  margin: 0;
+}
+
+.auth-card {
+  width: min(440px, 100%);
   gap: 16px;
+  padding: 24px;
+}
+
+.auth-card h1 {
+  margin: 0;
+  font-size: 28px;
 }
 
 .chips {

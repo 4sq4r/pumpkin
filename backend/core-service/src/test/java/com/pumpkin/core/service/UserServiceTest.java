@@ -10,6 +10,8 @@ import static org.mockito.Mockito.when;
 import com.pumpkin.core.model.entity.UserEntity;
 import com.pumpkin.core.model.enums.UserRole;
 import com.pumpkin.core.repository.UserRepository;
+import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -60,6 +62,55 @@ class UserServiceTest {
 		assertFailsWithStatus(() -> service.register("Anna", "ANNA@mail.com", null, "secret-password", UserRole.CLIENT),
 				HttpStatus.CONFLICT);
 		verify(repository, never()).save(any());
+	}
+
+	@Test
+	void authenticatesUserWithMatchingPassword() {
+		UserEntity user = storedUser();
+		when(repository.findByEmailIgnoreCase("anna@mail.com")).thenReturn(Optional.of(user));
+		when(passwordEncoder.matches("secret-password", "hashed")).thenReturn(true);
+
+		assertThat(service.authenticate(" Anna@Mail.com ", "secret-password")).isSameAs(user);
+	}
+
+	@Test
+	void rejectsWrongPassword() {
+		when(repository.findByEmailIgnoreCase("anna@mail.com")).thenReturn(Optional.of(storedUser()));
+		when(passwordEncoder.matches("wrong-password", "hashed")).thenReturn(false);
+
+		assertFailsWithStatus(() -> service.authenticate("anna@mail.com", "wrong-password"), HttpStatus.UNAUTHORIZED);
+	}
+
+	@Test
+	void rejectsUnknownEmail() {
+		when(repository.findByEmailIgnoreCase("ghost@mail.com")).thenReturn(Optional.empty());
+
+		assertFailsWithStatus(() -> service.authenticate("ghost@mail.com", "secret-password"), HttpStatus.UNAUTHORIZED);
+		verify(passwordEncoder, never()).matches(any(), any());
+	}
+
+	@Test
+	void findsUserById() {
+		UUID id = UUID.randomUUID();
+		UserEntity user = storedUser();
+		when(repository.findById(id)).thenReturn(Optional.of(user));
+
+		assertThat(service.findById(id)).isSameAs(user);
+	}
+
+	@Test
+	void failsWhenUserIsMissing() {
+		UUID id = UUID.randomUUID();
+		when(repository.findById(id)).thenReturn(Optional.empty());
+
+		assertFailsWithStatus(() -> service.findById(id), HttpStatus.NOT_FOUND);
+	}
+
+	private static UserEntity storedUser() {
+		UserEntity user = new UserEntity();
+		user.setEmail("anna@mail.com");
+		user.setPasswordHash("hashed");
+		return user;
 	}
 
 }

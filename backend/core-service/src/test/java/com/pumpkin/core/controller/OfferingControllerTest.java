@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.pumpkin.core.TestPhotos;
+import com.pumpkin.core.WebSecurityTestConfiguration;
 import com.pumpkin.core.facade.OfferingFacade;
 import com.pumpkin.core.model.dto.OfferingDTO;
 import com.pumpkin.core.model.dto.PhotoDTO;
@@ -18,13 +19,18 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.test.context.support.WithAnonymousUser;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 @WebMvcTest(OfferingController.class)
+@Import(WebSecurityTestConfiguration.class)
+@WithMockUser
 class OfferingControllerTest {
 
 	private static final UUID ID = UUID.randomUUID();
@@ -151,6 +157,25 @@ class OfferingControllerTest {
 			.hasStatus(HttpStatus.NO_CONTENT);
 
 		verify(facade).deletePhoto(ID, PHOTO_ID);
+	}
+
+	@Test
+	@WithAnonymousUser
+	void letsAnonymousUserReadOfferings() {
+		when(facade.findAll(null)).thenReturn(List.of(offering()));
+
+		assertThat(mvc.get().uri("/api/offerings")).hasStatus(HttpStatus.OK);
+	}
+
+	@Test
+	@WithAnonymousUser
+	void rejectsAnonymousChanges() {
+		assertThat(mvc.post().uri("/api/offerings").contentType(MediaType.APPLICATION_JSON).content(OFFERING_JSON))
+			.hasStatus(HttpStatus.UNAUTHORIZED);
+		assertThat(mvc.put().uri("/api/offerings/{id}", ID).contentType(MediaType.APPLICATION_JSON).content(OFFERING_JSON))
+			.hasStatus(HttpStatus.UNAUTHORIZED);
+		assertThat(mvc.delete().uri("/api/offerings/{id}", ID)).hasStatus(HttpStatus.UNAUTHORIZED);
+		verifyNoInteractions(facade);
 	}
 
 	private static OfferingDTO offering() {

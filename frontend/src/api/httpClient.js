@@ -1,3 +1,5 @@
+import { readToken } from './tokenStorage'
+
 const BASE_URL = '/api'
 
 export class ApiError extends Error {
@@ -18,8 +20,14 @@ function toRequestInit(method, body) {
   return { method, body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }
 }
 
+function withAuthorization(init) {
+  const token = readToken()
+  if (!token) return init
+  return { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } }
+}
+
 async function request(method, path, body) {
-  const response = await fetch(`${BASE_URL}${path}`, toRequestInit(method, body))
+  const response = await fetch(`${BASE_URL}${path}`, withAuthorization(toRequestInit(method, body)))
   if (!response.ok) {
     throw await toApiError(response)
   }
