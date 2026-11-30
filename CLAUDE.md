@@ -5,11 +5,12 @@ Rules for AI assistants working in this project.
 ## Rules
 
 1. **Never commit or push anything.** Do not run `git commit`, `git push` or any other command that creates commits or changes a remote repository. The product owner, a human, does all commits and pushes. Your job is only to carry out the tasks you are given.
-2. **Always follow DRY, KISS, SOLID and onion architecture.** See the section below.
+2. **Always follow DRY, KISS, SOLID and the controller-service-repository architecture.** See the section below.
 3. **Every backend endpoint is covered by unit tests and integration tests.** An endpoint is not done until both exist and pass:
-   - **Unit tests** check the controller and the use cases it calls in isolation, with dependencies mocked.
-   - **Integration tests** call the endpoint over HTTP against the running application and a real PostgreSQL database started with **Testcontainers** (see `TestcontainersConfiguration`). They never use the local dev database.
-4. **Data access on the backend uses JPA (Spring Data JPA).** Entities and repositories live in the infrastructure layer. The schema is changed only through Flyway migrations.
+   - **Unit tests** check the controller, the facade, the processors and the services it calls in isolation, with dependencies mocked.
+   - **Integration tests** call the endpoint over HTTP against the running application and real infrastructure started with **Testcontainers** (PostgreSQL, S3 via MinIO; see `TestcontainersConfiguration`). They never use the local dev database or storage.
+4. **Data access on the backend uses JPA (Spring Data JPA).** Entities live in `model/entity`, repositories in `repository`. The schema is changed only through Flyway migrations.
+5. **No comments in code.** If code needs a comment, it is badly written. Make it clear through names and small methods instead.
 
 ## Architecture principles
 
@@ -21,12 +22,22 @@ Rules for AI assistants working in this project.
   - **L**iskov substitution: a subtype can always replace its base type.
   - **I**nterface segregation: small, focused interfaces.
   - **D**ependency inversion: depend on abstractions, not concrete implementations.
-- **Onion architecture.** Dependencies point inward only, and inner layers never import outer layers.
-  1. **Domain** (core): entities, value objects and domain logic. No framework or database dependencies.
-  2. **Application:** use cases and services. Defines ports (interfaces) such as repositories.
-  3. **Infrastructure:** Spring Data/JPA repositories, PostgreSQL and external integrations. Implements the ports.
-  4. **Presentation / API:** REST controllers, DTOs and mappers. The frontend talks only to this layer.
+- **Controller-service-repository architecture.** A request flows `controller → facade → processor (optional) → service → repository`. A layer calls only the layers below it, never a layer above or a sibling in its own layer.
+  - `controller`: REST endpoints. Validates the incoming DTO and delegates to a facade. No business logic.
+  - `facade`: an interface plus its implementation in `facade/implementation`. The only layer that knows DTOs: it maps DTOs to plain values and entities to DTOs with mappers. Calls a processor when an operation spans several services, otherwise calls the service directly.
+  - `processor`: combines several services into one operation, for example "check that a category has no services, then delete it and its photo". Processors never call other processors.
+  - `service`: business logic for exactly one core entity, for example `CategoryService → CategoryEntity`. A service uses only its own repository, takes and returns its own entity or plain values, and never calls another service or knows about DTOs. Integrations such as S3 are services too and know no entities.
+  - `repository`: Spring Data JPA repositories.
+  - `model`: `dto` (API contract), `entity` (JPA entities), `enums`.
+  - `mapper`: MapStruct mappers between entities and DTOs.
+  - `exception`: `CustomException` and `GlobalExceptionHandler`. Error texts live in `util/ErrorMessageSource`.
+  - `configuration`: Spring configuration and properties, grouped by integration.
 - **Frontend (React):** keep UI components, state/hooks and the API client separate. Components never call `fetch` directly; they always go through the API layer.
+  - `api/`: the only code that talks to the backend. `httpClient.js` is the only place that calls `fetch`.
+  - `hooks/`: state and data loading for components.
+  - `pages/`: one component per route; pages compose components.
+  - `components/`: grouped by feature (`catalog`, `category`, `offering`, `auth`), with shared pieces in `common` and page frames in `layout`.
+  - `utils/`: pure helpers without React.
 
 ## Project context
 

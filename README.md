@@ -35,7 +35,7 @@ pumpkin/
 ├── frontend/              # React web application (Vite)
 ├── backend/
 │   └── core-service/      # Spring Boot service (Gradle, Java 25)
-└── docker-compose.yml     # Local infrastructure (PostgreSQL)
+└── docker-compose.yml     # Local infrastructure (PostgreSQL, MinIO)
 ```
 
 When the backend is split into microservices, each service lives in its own folder under `backend/` (for example `backend/<service-name>/`) and is a separate Spring Boot project.
@@ -45,7 +45,7 @@ When the backend is split into microservices, each service lives in its own fold
 Requirements: Node.js 24+, JDK 25, Docker.
 
 ```bash
-# 1. Database
+# 1. Database and media storage (MinIO console: http://localhost:9001, pumpkin / pumpkin-secret)
 docker compose up -d
 
 # 2. Backend (http://localhost:8080)
@@ -60,9 +60,25 @@ npm run dev
 
 Backend settings can be overridden with environment variables: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `SERVER_PORT`.
 
+### Media storage (S3)
+
+Photos of categories and services are stored in any S3-compatible storage through the AWS SDK. Locally that is MinIO from `docker-compose.yml`; in other environments it can be AWS S3 or another S3-compatible service.
+
+| Variable | Default | Meaning |
+|----------|---------|---------|
+| `S3_ENDPOINT` | `http://localhost:9000` | Custom S3 endpoint. Leave empty for AWS S3. |
+| `S3_REGION` | `us-east-1` | Bucket region. |
+| `S3_ACCESS_KEY`, `S3_SECRET_KEY` | MinIO credentials | Leave `S3_ACCESS_KEY` empty to use the default AWS credential chain (IAM role, profile, env). |
+| `S3_BUCKET` | `pumpkin-media` | Bucket for photos. |
+| `S3_PUBLIC_URL` | `http://localhost:9000/pumpkin-media` | Base URL the browser loads photos from, for example a CDN. |
+| `S3_PATH_STYLE_ACCESS` | `true` | Path-style URLs, needed for MinIO. Use `false` for AWS S3. |
+| `S3_AUTO_CREATE_BUCKET` | `true` | Create the bucket with a public-read policy at startup if it is missing. Use `false` where the bucket is managed separately. |
+
+Uploads accept JPEG, PNG and WebP up to 10 MB. The format is checked by the file signature. A service can have up to 10 photos, a category has one.
+
 ## Architecture
 
-The project follows DRY, KISS, SOLID and onion architecture. See [CLAUDE.md](CLAUDE.md#architecture-principles) for details.
+The project follows DRY, KISS, SOLID and the controller → facade → processor → service → repository architecture. See [CLAUDE.md](CLAUDE.md#architecture-principles) for details.
 
 ## Scope notes
 
